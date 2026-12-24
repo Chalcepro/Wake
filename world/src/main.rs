@@ -22,6 +22,70 @@ impl Rng {
     fn range(&mut self, a: f32, b: f32) -> f32 { a + (b - a) * self.f() }
 }
 
+/// Anything that hands out numbers 0..1: the world's own dice (Rng) or a stretch of pi (Digits).
+trait Draw {
+    fn f(&mut self) -> f32;
+    fn range(&mut self, a: f32, b: f32) -> f32 { a + (b - a) * self.f() }
+}
+impl Draw for Rng { fn f(&mut self) -> f32 { Rng::f(self) } }
+
+/// A stretch of pi read 4 digits at a time (0000..9999 -> 0..1), wrapping round the stretch.
+struct Digits<'a> { d: &'a [u8], i: usize }
+impl Draw for Digits<'_> {
+    fn f(&mut self) -> f32 {
+        let mut v = 0u32;
+        for _ in 0..4 { v = v * 10 + self.d[self.i % self.d.len()] as u32; self.i += 1; }
+        v as f32 / 10000.0
+    }
+}
+
+/// Pi as a word search (docs/IDENTITY.md). Nobody picks anything: the digits are fixed and so are the rules.
+/// - a BEING is a palindrome of 7+ digits (reads the same both ways, like a body's left and right); it and the
+///   GENOME digits after it are who they are
+/// - a THING is a run of 4+ equal digits; the digit is what it is made of, the run's length how much
+/// - everything in between is the world's BACKGROUND: weather, sky colour, wind, the moon's path, read in order
+struct Pi { d: Vec<u8>, beings: Vec<(usize, usize)>, things: Vec<(usize, u8, usize)>, background: Vec<u8> }
+const GENOME: usize = 200;
+impl Pi {
+    fn load(dir: &str) -> Pi {
+        let s = fs::read_to_string(format!("{dir}/data/pi.txt")).expect("no data/pi.txt: run  py -3.12 tools/pi_digits.py");
+        let d: Vec<u8> = s.bytes().filter(|b| b.is_ascii_digit()).map(|b| b - b'0').collect();
+        let n = d.len();
+        let mut used = vec![false; n];
+        let (mut beings, mut things) = (vec![], vec![]);
+        let mut i = 0;
+        while i + GENOME < n {                                          // longest palindrome starting here (7..=15)
+            let found = (7..=15).rev().find(|&l| i + l <= n && (0..l / 2).all(|k| d[i + k] == d[i + l - 1 - k]));
+            if let Some(l) = found {
+                beings.push((i, l));
+                for u in &mut used[i..(i + l + GENOME).min(n)] { *u = true; }
+                i += l + GENOME;
+            } else { i += 1; }
+        }
+        let mut i = 0;
+        while i < n {
+            let mut j = i;
+            while j < n && d[j] == d[i] { j += 1; }
+            if j - i >= 4 && !used[i] { things.push((i, d[i], j - i)); for u in &mut used[i..j] { *u = true; } }
+            i = j;
+        }
+        let background = (0..n).filter(|&k| !used[k]).map(|k| d[k]).collect();
+        Pi { d, beings, things, background }
+    }
+    fn genome(&self, b: usize) -> Digits<'_> { let (p, l) = self.beings[b]; Digits { d: &self.d[p..p + l + GENOME], i: 0 } }
+}
+
+/// One day's background, read in order from pi's in-between digits.
+struct Day { sky: [f32; 3], cloud: f32, wind: f32, moon: f32 }
+fn day_from(r: &mut impl Draw) -> Day {
+    let hue = r.f() * TAU;
+    let cloud = r.f() * r.f();                                          // most days clear-ish, some heavy
+    let blue = [0.45 + 0.1 * hue.cos(), 0.6 + 0.08 * (hue + 2.0).cos(), 0.85];
+    let grey = [0.62, 0.64, 0.66];
+    let sky = [0, 1, 2].map(|k| blue[k] + (grey[k] - blue[k]) * cloud);
+    Day { sky, cloud, wind: r.f() * r.f() * 12.0, moon: r.range(-15.0, 15.0) }
+}
+
 type Props = HashMap<String, Vec<String>>;
 
 /// Lines like `kind name key=v v v other=v` -> (name, props). Bare tokens before any key go under "_".
@@ -69,7 +133,7 @@ const REPEAT: Mood = Mood { pitch: 1.0, range: 0.05, rise: 0.02, slow: 2.0, loud
 const SCARED: Mood = Mood { pitch: 1.4, range: 0.35, rise: 0.25, slow: 0.95, loud: 1.0, breath: 0.08, careful: 1.0 };
 
 /// A new voice. size 0..1 leans small..large, but every trait also has its own spread, so they overlap.
-fn voice_from(r: &mut Rng, size: f32) -> Voice {
+fn voice_from(r: &mut impl Draw, size: f32) -> Voice {
     let f0 = (265.0 - 165.0 * size) * (r.range(-0.18, 0.18)).exp();
     let scale = (1.3 - 0.33 * size) * (1.0 + r.range(-0.06, 0.06));
     let mut quirks = vec![];
@@ -357,8 +421,8 @@ impl World {
     }
 
     /// A new being for a role: body, colours and voice all drawn from the seed, never hand-picked.
-    fn born(&mut self, role: Props) -> Being {
-        let r = &mut self.rng;
+    /// A being from pi: `genome` is their stretch of digits, so the same position is always the same person.
+    fn born(&mut self, role: Props, r: &mut impl Draw) -> Being {
         let tone = r.f();
         let skin = [0.30 + 0.45 * tone, 0.18 + 0.37 * tone, 0.10 + 0.32 * tone];
         let hue = r.f() * TAU;
@@ -585,6 +649,27 @@ fn main() {
         }
         return;
     }
+    if std::env::args().any(|a| a == "--pi") {                         // a census of what pi holds
+        let pi = Pi::load(dir);
+        println!("{} digits: {} beings, {} things, {} background digits", pi.d.len(), pi.beings.len(), pi.things.len(), pi.background.len());
+        let mut w = World::load(dir, 7);
+        let role = records(&fs::read_to_string(format!("{dir}/data/roles.txt")).unwrap(), "role").into_iter().find(|r| r.0 == "parent").unwrap().1;
+        for b in 0..8 {
+            let (p, l) = pi.beings[b];
+            let x = w.born(role.clone(), &mut pi.genome(b));
+            let word: String = pi.d[p..p + l].iter().map(|d| (b'0' + d) as char).collect();
+            println!("being {b}: digit {p:>6} \"{word}\"  height {:.2}  voice {:.0} Hz  skin {:.2}  quirks {:?}",
+                x.body.height, x.voice.f0, x.body.skin[0], x.voice.quirks.iter().map(|q| q.0.clone()).collect::<Vec<_>>());
+        }
+        let stuff = ["air", "water", "earth", "stone", "wood", "clay", "iron", "salt", "fire", "glass"];
+        for &(p, d, l) in pi.things.iter().take(6) { println!("thing at digit {p:>6}: {} x{l}", stuff[d as usize]); }
+        let mut bg = Digits { d: &pi.background, i: 0 };
+        for day in 1..=5 {
+            let x = day_from(&mut bg);
+            println!("day {day}: sky ({:.2} {:.2} {:.2}) cloud {:.0}% wind {:.1} m/s moon path {:+.0} deg", x.sky[0], x.sky[1], x.sky[2], x.cloud * 100.0, x.wind, x.moon);
+        }
+        return;
+    }
     if std::env::args().any(|a| a == "--voices") {
         // voice round samples: three people drawn from the space (leaning small / middle / large), each saying
         // "hot" normally, "hot" as if asked to repeat, "no hot" scared; then the middle one from across a room.
@@ -604,7 +689,8 @@ fn main() {
     }
     let mut w = World::load(dir, 0x9E3779B97F4A7C15);
     let role = records(&fs::read_to_string(format!("{dir}/data/roles.txt")).unwrap(), "role").into_iter().find(|r| r.0 == "parent").unwrap().1;
-    let mut beings = vec![w.born(role)];
+    let pi = Pi::load(dir);
+    let mut beings = vec![w.born(role, &mut pi.genome(0))];          // the first being in pi is the parent
     let b = &beings[0];
     println!("parent born at ({:.1}, {:.1}): height {:.2}, voice pitch {:.0} Hz", b.x, b.y, b.body.height, b.voice.f0);
     // a stand-in for the mind: walks toward the hearth, looking at it (later the mind decides this itself)

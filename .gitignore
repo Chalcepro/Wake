@@ -4,3 +4,4 @@ world/look_*.ppm
 world/ear.wav
 world/voices.wav
 trace.wav
+world/data/pi.txt
