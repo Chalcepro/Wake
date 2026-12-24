@@ -52,7 +52,10 @@ interfere with what was already happening, sometimes a little, sometimes a lot.
 5. **Exchange.** Work, goods and money change hands; prices move with how much there is and how much is wanted.
 6. **Duty and tribute.** Places have rulers and owed payments; not paying has consequences. Groups can quarrel and go
    to war, and war changes who may go where.
-7. **Speech.** Beings talk to each other (and sometimes to him) in English, as sound. They also write.
+7. **Every judge has a role and a job.** Employer, employee, trader, farmer, teacher, parent, ruler, beggar, or no job at
+   all: each being's role shapes what it does each day, what it wants and how it judges. Roles connect: the baker needs
+   the farmer, the farmer needs buyers, the ruler needs tribute. A change to one role ripples to the others.
+8. **Speech.** Beings talk to each other (and sometimes to him) in English, as sound. They also write.
 
 ## 5. Information rules: paper and screens
 
@@ -86,5 +89,8 @@ looking at the world through an old TV. This is:
 - **honest**: it is still raw light, with nothing named or marked;
 - **the same kind of input as the screens inside the world**: a screen in Wake is also a grid of lit cells, so
   reading a sign, a book or a computer uses the same eye as seeing a tree. Reading is just seeing marks.
+
+A small frame also means a short delay before reacting: he has to make sense of a rough image before he acts, the way
+a person needs a moment in dim light. That delay is real and is kept, not hidden.
 
 The same frames can be scaled up into a walkthrough view when you want to look in; training never needs it.
