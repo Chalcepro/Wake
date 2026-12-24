@@ -105,3 +105,14 @@ night, the moon's path. Still fixed by position, still nobody hand-picks.
   perfect tone 50 dB, tone + 10% hiss 19 dB): round 3 ranged -7 to 17 dB, round 4 15-28 dB (real voices ~20).
   Note: changing the rasp range reshuffled the seed, so the three people are new ones (244 / 153 / 147 Hz).
   Sample `docs/voice-round4.wav`: same order as round 3. Not yet judged.
+
+### Chalce's judgement on round 4 (2026-12-24)
+- Liking it: close to a **game character voice**. Well pronounced, but **not much bass or depth**.
+- "I" is now closer to "I" than "hi", though still slightly "hi".
+- "hot": keep the gap between o and t but **reduce** it; the o should **fade out**; the t is **too sharp**, like
+  tapping on wood. It should be like a light tap from a drumstick on an **open** hi-hat (a closed hi-hat is too abrupt).
+- **Round 5 (2026-12-24), from that judgement:** t = light tap on an open hi-hat: high airy hiss (6.5 + 9 kHz, wide),
+  3 ms soft start, 30 ms fall + 110 ms gentle tail, quieter (0.55). Closure before it 14 ms (was 40); a sound before a
+  t fades out over 90 ms into it. Depth: some of the airflow itself is mixed in (chest, more for bigger people):
+  energy under 300 Hz 7% -> 26%. A word's first sound starts softer and clean (45 ms). Vowel purity kept (15-21 dB).
+  The added trait reshuffled the seed again: new people (244 / 199 / 122 Hz). Sample `docs/voice-round5.wav`.

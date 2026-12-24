@@ -57,6 +57,7 @@ struct Voice {
     breath: f32, rasp: f32,              // how much noise the voice lets through
     trem: (f32, f32), flutter: f32,      // living texture: own wobble rate + depth, own slow random drift
     quirks: Vec<(String, [f32; 3])>,     // own pronunciation: certain sounds come out shifted
+    chest: f32,                          // how much body/bass the voice carries
 }
 /// How the moment colours speech. pitch/loud multiply; slow > 1 = slower; rise = how much pitch jumps up;
 /// careful > 1 = every sound pushed further toward its clearest shape.
@@ -75,6 +76,7 @@ fn voice_from(r: &mut Rng, size: f32) -> Voice {
         f0, scale, fmul: [1.0 + r.range(-0.07, 0.07), 1.0 + r.range(-0.07, 0.07), 1.0 + r.range(-0.07, 0.07)],
         bw: r.range(0.75, 1.5), open: r.range(0.38, 0.65), breath: r.range(0.005, 0.05), rasp: r.range(0.0, 0.12) * r.f() * r.f(),
         trem: (r.range(3.5, 7.0), r.range(0.004, 0.03)), flutter: r.range(0.004, 0.02), quirks,
+        chest: (0.6 + 1.4 * size) * r.range(0.7, 1.3),
     }
 }
 
@@ -215,6 +217,7 @@ impl World {
         };
         let (mut out, mut t_ms, mut st, mut fr) = (vec![], 0.0f32, [[0f32; 2]; TUBE], [[0f32; 2]; 2]);
         let (mut phase, mut period_f0, mut period_amp, mut last_flow, mut drift, mut odd) = (0.0f32, v.f0, 1.0f32, 0.0f32, 0.0f32, false);
+        let mut flow_avg = 0.3f32;
         let tr0 = self.rng.f() * TAU;
         let mut cur_f = ph[0].f;
         // the rest of the tube: 13 more resonances above the three each sound sets, spaced as in a real tube
@@ -233,9 +236,10 @@ impl World {
                 let prog = tsec * 1000.0 / total;
                 let hiss = self.rng.f() * 2.0 - 1.0;
                 if p.burst {
-                    // a t: wide hiss, sharp start, quick fall, then a soft breathy tail
-                    let e = (-(i as f32) / (0.018 * SR as f32)).exp() + 0.12 * (-(i as f32) / (0.06 * SR as f32)).exp();
-                    let y = res(&mut fr[0], hiss, p.f[0], 3000.0) * 0.7 + res(&mut fr[1], hiss, p.f[1], 2500.0) * 0.5;
+                    // a t: like a light tap on an open hi-hat: high airy hiss, soft 3 ms start, then a long gentle fade
+                    let e = (1.0 - (-(i as f32) / (0.003 * SR as f32)).exp())
+                        * ((-(i as f32) / (0.03 * SR as f32)).exp() * 0.75 + 0.25 * (-(i as f32) / (0.11 * SR as f32)).exp());
+                    let y = res(&mut fr[0], hiss, p.f[0], 4000.0) * 0.7 + res(&mut fr[1], hiss, p.f[1], 5000.0) * 0.6;
                     out.push(y * e * p.amp * 2.5);
                     continue;
                 }
@@ -256,7 +260,9 @@ impl World {
                 let (tp, tn) = (v.open * 0.72, v.open * 0.28);
                 let flow = if phase < tp { 0.5 * (1.0 - (PI * phase / tp).cos()) }
                            else if phase < tp + tn { (PI * (phase - tp) / (2.0 * tn)).cos() } else { 0.0 } * period_amp;
-                let glottal = (flow - last_flow) * 12.0;
+                // what leaves the lips is mostly the change in airflow, plus some of the flow itself: chest and depth
+                let glottal = (flow - last_flow) * 12.0 + (flow - flow_avg) * v.chest;
+                flow_avg += (flow - flow_avg) * 0.002;
                 last_flow = flow;
                 // vowels stay almost pure: breath only next to a consonant (the splash), never at a bare vowel start
                 let near_cons = |k: Option<usize>| k.map_or(false, |k| !ph[k].voiced || ph[k].f[0] < 320.0 && ph[k].amp < 1.0);
@@ -268,7 +274,10 @@ impl World {
                     let (fk, bk) = if k < 3 { (cur_f[k], [70.0, 90.0, 140.0][k]) } else { (upper[k - 3], 200.0 + 70.0 * (k - 3) as f32) };
                     if fk < SR as f32 * 0.45 { y = res(&mut st[k], y, fk, bk * v.bw); }
                 }
-                let env = (i as f32 / (0.02 * SR as f32)).min(1.0) * ((n - i) as f32 / (0.03 * SR as f32)).min(1.0);
+                // a word's first sound starts softly and clean; a sound before a t fades out into the closure
+                let attack = if j == 0 { 0.045 } else { 0.02 };
+                let release = if j + 1 < ph.len() && ph[j + 1].burst { 0.09 } else { 0.03 };
+                let env = (i as f32 / (attack * SR as f32)).min(1.0).powf(1.5) * ((n - i) as f32 / (release * SR as f32)).min(1.0);
                 out.push(y * env * p.amp * stress);
             }
             t_ms += p.len;
