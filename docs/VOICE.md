@@ -28,3 +28,10 @@ Same method as the Brim water effect (waterbill-ng `app/static/effects/water/AI.
 ## Round log
 - **Round 0 (slice 2, 2026-12-24):** source = plain pulse train + breath noise, three fixed resonances per sound,
   pitch falls across the word. Says "hot". Expected to sound robotic. Not yet judged.
+- **Round 1 (2026-12-24):** throat rebuilt. Rosenberg glottal pulse (folds open over 40% of a cycle, close over
+  16%, then shut), output = change in airflow; jitter +-1.2% and shimmer +-6% per cycle; slow drift (5 Hz and 0.7 Hz);
+  breath noise riding on the airflow. Moods: CALM (gentle fall, slower, softer) and SCARED (x1.4 pitch, jumps up then
+  drops, 25% faster, louder, breathier). The parent uses SCARED once he is within 1 cell of fire.
+  Sample `docs/voice-round1.wav`: "hot" by man / woman / child, each calm then scared. Measured pitch: man 109 / 165 Hz,
+  woman 208 / 320, child 271 / 444 (typical real ranges: men ~85-155, women ~165-255, children ~250-300 calm).
+  Mouth unchanged (round 2). Not yet judged.
