@@ -9,4 +9,4 @@ phone a  voiced=1 noise=0   F=750 1220 2550  len=200
 phone i  voiced=1 noise=0   F=300 2250 3000  len=180
 phone y  voiced=1 noise=0   F=310 2150 2900  len=200 glide=0.85
 phone n  voiced=1 noise=0   F=280 1500 2500  len=110 amp=0.55
-phone t  voiced=0 noise=1   F=4500 0 0       len=70  gap=40 amp=0.22 burst=1
+phone t  voiced=0 noise=1   F=5500 0 0       len=170 gap=55 amp=0.22 burst=1

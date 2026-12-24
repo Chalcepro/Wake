@@ -59,6 +59,7 @@ struct Voice {
     trem: (f32, f32), flutter: f32,      // living texture: own wobble rate + depth, own slow random drift
     quirks: Vec<(String, [f32; 3])>,     // own pronunciation: certain sounds come out shifted
     chest: f32,                          // how much body/bass the voice carries
+    effort: f32,                         // how hard they push the upper bands out (more for deeper voices)
 }
 /// How the moment colours speech. pitch/loud multiply; slow > 1 = slower; rise = how much pitch jumps up;
 /// careful > 1 = every sound pushed further toward its clearest shape.
@@ -78,6 +79,7 @@ fn voice_from(r: &mut Rng, size: f32) -> Voice {
         bw: r.range(0.75, 1.5), open: r.range(0.38, 0.65), breath: r.range(0.005, 0.05), rasp: r.range(0.0, 0.12) * r.f() * r.f(),
         trem: (r.range(3.5, 7.0), r.range(0.004, 0.03)), flutter: r.range(0.004, 0.02), quirks,
         chest: (0.6 + 1.4 * size) * r.range(0.7, 1.3),
+        effort: (2.0 + 3.0 * size) * r.range(0.8, 1.2),
     }
 }
 
@@ -214,7 +216,7 @@ impl World {
             let f = ph[0].f;
             ph.insert(0, P { voiced: false, noise: 0.3, f, len: 30.0 * mood.slow, gap: 0.0, next: false, amp: 0.07, glide: 0.0, burst: false });
         }
-        if end {                                                            // the air runs out after the last sound
+        if end && !ph[ph.len() - 1].burst {                                 // the air runs out after the last sound (a t already is that breath)
             let f = ph[ph.len() - 1].f;
             ph.push(P { voiced: false, noise: 0.35, f, len: 200.0 * mood.slow, gap: 0.0, next: false, amp: 0.12, glide: 0.35, burst: false });
         }
@@ -238,8 +240,8 @@ impl World {
         let (mut out, mut t_ms, mut st, mut fr) = (vec![], 0.0f32, [[0f32; 2]; TUBE], [[0f32; 4]; 3]);
         let (mut phase, mut period_f0, mut period_amp, mut last_flow, mut drift, mut odd) = (0.0f32, v.f0, 1.0f32, 0.0f32, 0.0f32, false);
         let mut flow_avg = 0.3f32;
-        let mut lp = [0f32; 2];
-        const LP: f32 = 0.75;                                               // ~10 kHz at 48 kHz: only trims the very top
+        let (mut lp, mut pres) = ([0f32; 2], [0f32; 4]);
+        const LP: f32 = 1.0;                                                // no top trim (measured: it muffled the voice)
         let tr0 = self.rng.f() * TAU;
         let mut cur_f = ph[0].f;
         let (mut cur_vm, mut cur_nm, mut cur_amp) = (if ph[0].voiced { 1.0f32 } else { 0.0 }, ph[0].noise, ph[0].amp);
@@ -263,8 +265,9 @@ impl World {
                 let hiss = self.rng.f() * 2.0 - 1.0;
                 if p.burst {
                     // one sound: a short burst of hiss in one band (real t: ~3-6 kHz), soft 1 ms start, quick fade
-                    let e = (1.0 - (-(i as f32) / (0.002 * SR as f32)).exp()) * (-(i as f32) / (0.016 * SR as f32)).exp();
-                    out.push(front(&mut fr[2], hiss, p.f[0], 3000.0) * e * p.amp * 4.0);
+                    // real t (Chalce's recording): a release, then a long breathy tail centred high (~4-8 kHz), one sound
+                    let e = (1.0 - (-(i as f32) / (0.003 * SR as f32)).exp()) * ((-(i as f32) / (0.025 * SR as f32)).exp() * 0.6 + 0.4 * (-(i as f32) / (0.07 * SR as f32)).exp());
+                    out.push(front(&mut fr[2], hiss, p.f[0], 4500.0) * e * p.amp * 4.0);
                     continue;
                 }
                 let g = (i as f32 / (p.glide * n as f32).max(1.0)).min(1.0);
@@ -284,7 +287,7 @@ impl World {
                     period_f0 = f0 * (1.0 + self.rng.range(-0.004, 0.004));          // jitter ~0.4%, as in healthy voices
                     period_amp = (1.0 + self.rng.range(-0.03, 0.03)) * if odd { 1.0 - v.rasp } else { 1.0 };
                 }
-                let (tp, tn) = (v.open * 0.72, v.open * 0.28);
+                let (tp, tn) = (v.open * 0.9, v.open * 0.1);                 // folds snap shut: that snap feeds the upper bands
                 let flow = if phase < tp { 0.5 * (1.0 - (PI * phase / tp).cos()) }
                            else if phase < tp + tn { (PI * (phase - tp) / (2.0 * tn)).cos() } else { 0.0 } * period_amp;
                 // what leaves the lips is mostly the change in airflow, plus some of the flow itself: chest and depth
@@ -298,7 +301,7 @@ impl World {
                 let breath = hiss * (v.breath + mood.breath) * (0.04 + edge_in.max(edge_out)) * (0.3 + flow);
                 let mut y = cur_vm * (glottal + breath * 0.6);
                 for k in 0..TUBE {
-                    let (fk, bk) = if k < 3 { (cur_f[k], [70.0, 90.0, 140.0][k]) } else { (upper[k - 3], 200.0 + 70.0 * (k - 3) as f32) };
+                    let (fk, bk) = if k < 3 { (cur_f[k], [70.0, 90.0, 140.0][k]) } else { (upper[k - 3], 120.0 + 30.0 * (k - 3) as f32) };
                     if fk < SR as f32 * 0.45 { y = res(&mut st[k], y, fk, bk * v.bw); }
                 }
                 // hiss is made near the front of the mouth, so only the mouth's own upper shape colours it;
@@ -315,7 +318,10 @@ impl World {
                 let stress = 1.0 + 0.15 * (1.0 - (prog / 0.35).min(1.0));       // the start is said boldly, easing off smoothly
                 // real voices fade above ~5 kHz: two gentle low-pass steps (the chained tube alone stays too bright)
                 lp[0] += (y - lp[0]) * LP; lp[1] += (lp[0] - lp[1]) * LP;
-                out.push(lp[1] * attack * release * ease * cur_amp * stress);
+                // presence: lips and breath carry the upper bands out; a deeper (bigger) voice has to push harder to
+                // stay as clear, like the same signal through a thicker cable (docs/VOICE.md, round 7 judgement)
+                let clear = lp[1] + front(&mut pres, lp[1], 4500.0, 4500.0) * v.effort;   // a broad lift centred ~4.5 kHz
+                out.push(clear * attack * release * ease * cur_amp * stress);
             }
             t_ms += p.len;
         }

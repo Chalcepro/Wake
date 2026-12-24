@@ -156,3 +156,17 @@ Lesson: the first comparison was wrong because trace.wav was mono samples in a s
   ease off instead of a flat block; start stress eases smoothly (removed a click). High-frequency balance measured
   against references: ours -30 dB (5-10 kHz vs 0.1-1 kHz), references -27 and -33. Sheet:
   `docs/voice-round7-vs-reference.png`. Sample `docs/voice-round7.wav` (same order as round 6).
+
+### Chalce's judgement on round 7 (2026-12-24)
+- Heard roughly "hioi, hi, hot, I" - the order is "I", "hot", "no I hot" per person; one person's "hot" was muffled.
+- **The deeper the voice, the more pronounced it must be.** Like a cable: thick or thin, it must pass the same
+  information. Deep voices need more effort to stay clear (some talk louder).
+- Recorded himself saying hot, not, cut, short, rot, wrong, tongue (used only to measure, kept off the repo).
+
+- **Round 8 (2026-12-24), measured against Chalce's recording:** his "o" carries energy right up to ~8 kHz (bands
+  1-8 kHz sit about 15-30 dB under the bass); ours sat 30-70 dB under - that was the muffle. Fixes: the folds snap
+  shut faster (open 90% / close 10%), the upper resonances are sharper, the top low-pass is off, and a new
+  **effort** trait per person (bigger = deeper voice = more effort) lifts a broad band around 4.5 kHz. Now
+  ~3-35 dB under, inside his range for all three people. His t is a short release then a long breathy tail
+  centred 4-8 kHz (~0.15-0.25 s): ours now does the same, and no extra end-breath after a final t.
+  Sheet: `docs/voice-round8-vs-chalce.png` (his one "hot" shown; the recording itself is not stored).
