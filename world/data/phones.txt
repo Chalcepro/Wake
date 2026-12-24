@@ -7,6 +7,11 @@ phone h  voiced=0 noise=1   F=600 1100 2500  len=60  next=1 amp=0.3
 phone o  voiced=1 noise=0   F=540 860 2450   len=230
 phone a  voiced=1 noise=0   F=750 1220 2550  len=200
 phone i  voiced=1 noise=0   F=300 2250 3000  len=180
-phone y  voiced=1 noise=0   F=310 2150 2900  len=200 glide=0.85
 phone n  voiced=1 noise=0   F=280 1500 2500  len=110 amp=0.55
-phone t  voiced=0 noise=1   F=5500 0 0       len=170 gap=55 amp=0.22 burst=1
+# t: tongue taps behind the top teeth (short closure), lets go into a quick s-like hiss that fades fast
+phone t  voiced=0 noise=1   F=6000 0 0       len=90  gap=35 amp=0.3 burst=1
+# y: a low buzz, like a bee close to the mic (voiced with air through it)
+phone y  voiced=1 noise=0.5 F=290 2200 3000  len=110 glide=0.85 amp=0.6
+phone e  voiced=1 noise=0   F=550 1800 2550  len=170
+# s: the full hiss, held longer and stronger than a t's release
+phone s  voiced=0 noise=1   F=500 6000 7200  len=220 amp=0.55

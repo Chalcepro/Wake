@@ -264,16 +264,19 @@ impl World {
                 let prog = tsec * 1000.0 / total;
                 let hiss = self.rng.f() * 2.0 - 1.0;
                 if p.burst {
-                    // one sound: a short burst of hiss in one band (real t: ~3-6 kHz), soft 1 ms start, quick fade
-                    // real t (Chalce's recording): a release, then a long breathy tail centred high (~4-8 kHz), one sound
-                    let e = (1.0 - (-(i as f32) / (0.003 * SR as f32)).exp()) * ((-(i as f32) / (0.025 * SR as f32)).exp() * 0.6 + 0.4 * (-(i as f32) / (0.07 * SR as f32)).exp());
+                    // t: the tongue lets go behind the top teeth into one quick s-like hiss that fades fast
+                    let e = (1.0 - (-(i as f32) / (0.001 * SR as f32)).exp()) * (-(i as f32) / (0.03 * SR as f32)).exp();   // tap, then a quick-fading hiss
                     out.push(front(&mut fr[2], hiss, p.f[0], 4500.0) * e * p.amp * 4.0);
                     continue;
                 }
                 let g = (i as f32 / (p.glide * n as f32).max(1.0)).min(1.0);
                 let g = g * g * (3.0 - 2.0 * g);
-                for k in 0..3 { cur_f[k] = from[k] + (target[k] - from[k]) * g; }
-                cur_vm = from_vm + (to_vm - from_vm) * g;                     // buzz melts into hiss (or back)
+                // into a hiss: the buzz stops first, then the mouth moves (else the moving buzz squeals)
+                let stop = to_vm < from_vm;
+                let gf = if stop { ((g - 0.3) / 0.7).clamp(0.0, 1.0) } else { g };
+                let gv = if stop { (g / 0.35).min(1.0) } else { g };
+                for k in 0..3 { cur_f[k] = from[k] + (target[k] - from[k]) * gf; }
+                cur_vm = from_vm + (to_vm - from_vm) * gv;                    // buzz melts into hiss (or back)
                 cur_nm = from_nm + (to_nm - from_nm) * g;
                 cur_amp = from_amp + (p.amp - from_amp) * g;
                 drift += (self.rng.f() - 0.5) * v.flutter * 0.02 - drift * 0.0008;
@@ -591,12 +594,8 @@ fn main() {
         for (i, v) in people.iter().enumerate() {
             println!("person {}: pitch {:.0} Hz, size {:.2}, open {:.2}, rasp {:.2}, breath {:.2}, wobble {:.1} Hz, quirks {:?}",
                 i + 1, v.f0, v.scale, v.open, v.rasp, v.breath, v.trem.0, v.quirks.iter().map(|q| q.0.clone()).collect::<Vec<_>>());
-            let a = w.say(&["I"], v, &NORMAL); put(&mut all, a);
-            let b = w.say(&["hot"], v, &NORMAL); put(&mut all, b);
-            let c = w.say(&["no", "I", "hot"], v, &NORMAL); put(&mut all, c);
+            for word in [&["hot"][..], &["yes"], &["no", "hot"]] { let s = w.say(word, v, &NORMAL); put(&mut all, s); }
         }
-        let far = World::room(&w.say(&["I"], &people[1], &NORMAL), 1.6, 6.0);
-        put(&mut all, far);
         wav_at("voices.wav", &all, SR);
         println!("wrote voices.wav");
         return;

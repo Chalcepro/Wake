@@ -170,3 +170,14 @@ Lesson: the first comparison was wrong because trace.wav was mono samples in a s
   ~3-35 dB under, inside his range for all three people. His t is a short release then a long breathy tail
   centred 4-8 kHz (~0.15-0.25 s): ours now does the same, and no extra end-breath after a final t.
   Sheet: `docs/voice-round8-vs-chalce.png` (his one "hot" shown; the recording itself is not stored).
+
+### Chalce's judgement on round 8 (2026-12-24)
+- "Not giving." The lone "I" sounds like "HEOI": remove it. The far-away echo sample is unnecessary: remove it.
+- Real "hot" is crisp: h, the vowel, then t. **t = the tongue tip taps just behind the top teeth and lets go into a
+  quick s-like hiss that fades fast** (not a hi-hat, not a held s). **s** is that hiss held longer and stronger.
+  **y** is a low buzz, like a bee close to the mic.
+
+- **Round 9 (2026-12-24):** samples are now "hot", "yes", "no hot" per person (lone "I" and the echo removed).
+  t: 35 ms tap closure, then one ~6 kHz hiss fading in ~30 ms. New phones: s (held hiss), e, and y as a voiced
+  buzz with air in it; new word "yes". Fix: going into a hiss, the buzz now stops before the mouth moves (the moving
+  buzz squealed up to 9 kHz). Sample `docs/voice-round9.wav`.
