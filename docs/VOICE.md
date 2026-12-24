@@ -189,3 +189,14 @@ Lesson: the first comparison was wrong because trace.wav was mono samples in a s
   A sentence is now one breath: the words' sounds melt into each other (before, each word was its own utterance
   with a gap, its own fade and its own loudness). The o of "hot" opened toward "ah" (the old one sat near u, a
   likely cause of "hu-er"); h shorter. New phones u, ee; words it, is, see, you. Ease-off over a sentence gentler.
+
+### Chalce's judgement on round 10 (2026-12-24)
+- "Japanese horror": the words are there ("yes, I see you") but it sounds like something trying to mimic speech
+  with no format to mimic. Agreed direction: stop pure hand-tuning; rules keep WHO and HOW, a learned mouth makes
+  the actual sound.
+
+- **Round 11 (2026-12-24):** fixed a loud spike where a hiss turned into a buzz (s -> ee): the mouth now gets into
+  place first, then the buzz starts. First learned-mouth test: `tools/mouth_bridge.py` feeds Wake's rule voice as a
+  carrier into the Formant repo's learned mouth (v2.1, 36 real men's voices); each Wake person gets a made-up blend
+  from a seed. Samples: `docs/voice-round11.wav` (rules) and `docs/voice-round11-learned-mouth.wav` (same sentences,
+  learned mouth). The mouth was trained on men only, so the higher-voiced person is out of its range.

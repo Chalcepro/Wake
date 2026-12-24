@@ -273,9 +273,10 @@ impl World {
                 let g = (i as f32 / (p.glide * n as f32).max(1.0)).min(1.0);
                 let g = g * g * (3.0 - 2.0 * g);
                 // into a hiss: the buzz stops first, then the mouth moves (else the moving buzz squeals)
-                let stop = to_vm < from_vm;
-                let gf = if stop { ((g - 0.3) / 0.7).clamp(0.0, 1.0) } else { g };
-                let gv = if stop { (g / 0.35).min(1.0) } else { g };
+                // and out of a hiss: the mouth gets into place first, then the buzz starts
+                let (stop, go) = (to_vm < from_vm, to_vm > from_vm);
+                let gf = if stop { ((g - 0.3) / 0.7).clamp(0.0, 1.0) } else if go { (g / 0.5).min(1.0) } else { g };
+                let gv = if stop { (g / 0.35).min(1.0) } else if go { ((g - 0.4) / 0.6).clamp(0.0, 1.0) } else { g };
                 for k in 0..3 { cur_f[k] = from[k] + (target[k] - from[k]) * gf; }
                 cur_vm = from_vm + (to_vm - from_vm) * gv;                    // buzz melts into hiss (or back)
                 cur_nm = from_nm + (to_nm - from_nm) * g;
