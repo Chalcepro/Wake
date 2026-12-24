@@ -81,3 +81,27 @@ are. They may change it by living, but it is never re-rolled.
   quick fall and a soft breathy tail. New sound "y" (a long glide, for the end of "I"), words "I" and "hi"; the voice
   bends down at the end of a word. Sample `docs/voice-round3.wav`: three people, each "I" normal, "I" repeated,
   "hot" normal; then person 2's "I" from across a room. Not yet judged.
+
+### Chalce's judgement on round 3 (2026-12-24)
+- Wants **12-16 resonances** for development quality, even if heavier (a GPU may come later).
+- **"I" sounds like "hi"**: there is hiss at the start. Vowels must be **almost pure**, like the clean shapes a bowed
+  metal plate makes at the right notes (Chladni figures); the in-between notes are just noise. Close to perfect
+  oscillation, never perfectly perfect.
+- Noise belongs to consonants. "house": noise at the start, blending into a clean vowel, then back into noise. Like
+  a dolphin: splash out of the sea, glide clean through the air, splash back in. A word of only vowels glides all
+  the way through.
+- "hot": the pause before the t is far too long, which makes it sound strange.
+
+### Pi, refined (Chalce, 2026-12-24)
+Not "the next digits are the being". Like a word search: in pi's seemingly random digits, the stretches that form a
+valid pattern are beings/things (like spotting "concert" right after the non-word "woticon", or "real" crossing
+another line). The in-between stretches feed the world's background randomness: colours, elements, weather, day and
+night, the moon's path. Still fixed by position, still nobody hand-picks.
+- **Round 4 (2026-12-24), from that judgement:** speech is made at 48 kHz (studio rate; the world's ears still get
+  16 kHz, averaged down). The tube has **16 resonances**: the 3 each sound sets plus 13 above them about every 1 kHz,
+  each nudged by the person's colour. **Vowels are pure**: breath only appears next to a consonant (the splash),
+  never at a bare vowel start; jitter 0.4%, shimmer 3%, rasp rarer and lighter (healthy-voice levels). t closure
+  shortened (40 ms before slowing). Measured purity (clean tone vs hiss, steady part of each vowel, checked tool:
+  perfect tone 50 dB, tone + 10% hiss 19 dB): round 3 ranged -7 to 17 dB, round 4 15-28 dB (real voices ~20).
+  Note: changing the rasp range reshuffled the seed, so the three people are new ones (244 / 153 / 147 Hz).
+  Sample `docs/voice-round4.wav`: same order as round 3. Not yet judged.
