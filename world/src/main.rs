@@ -114,6 +114,30 @@ impl World {
         let i = y as usize * self.w + x as usize;
         if self.kinds[self.cell[i]].solid { Some(i) } else { None }
     }
+    /// Shortest walk from a to b over open cells (breadth-first). Returns where to head next: the next cell's
+    /// centre, or b itself once in the same cell. None if there is no way.
+    fn route(&self, a: (f32, f32), b: (f32, f32)) -> Option<(f32, f32)> {
+        let cell = |p: (f32, f32)| (p.1.floor() as i32 * self.w as i32 + p.0.floor() as i32) as usize;
+        let (start, goal) = (cell(a), cell(b));
+        if start == goal { return Some(b); }
+        if goal >= self.cell.len() || self.kinds[self.cell[goal]].solid { return None; }
+        let mut from = vec![usize::MAX; self.cell.len()];
+        from[goal] = goal;
+        let mut q = std::collections::VecDeque::from([goal]);           // search backwards from the goal
+        while let Some(c) = q.pop_front() {
+            if c == start { break; }
+            let (x, y) = ((c % self.w) as i32, (c / self.w) as i32);
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                if self.solid(x + dx, y + dy).is_some() { continue; }
+                let n = (y + dy) as usize * self.w + (x + dx) as usize;
+                if from[n] == usize::MAX { from[n] = c; q.push_back(n); }
+            }
+        }
+        let next = *from.get(start)?;
+        if next == usize::MAX { return None; }
+        Some(if next == goal { b } else { ((next % self.w) as f32 + 0.5, (next / self.w) as f32 + 0.5) })
+    }
+
     fn fires(&self) -> Vec<(f32, f32, f32)> {
         (0..self.fire.len()).filter(|&i| self.fire[i] > 0).map(|i| ((i % self.w) as f32 + 0.5, (i / self.w) as f32 + 0.5, self.fire[i] as f32)).collect()
     }
@@ -192,12 +216,16 @@ impl World {
             let d = (dx * dx + dy * dy).sqrt();
             if d < 0.9 { if d_me >= watch || near_fire >= warn { b.goal = None; } }
             else {
-                let (nx, ny) = (b.x + dx / d * speed, b.y + dy / d * speed);
-                // blocked: slide along the wall on whichever axis is free (a real route-finder comes later)
-                if !self.blocked(nx, ny) { b.x = nx; b.y = ny; }
-                else if !self.blocked(nx, b.y) { b.x = nx; }
-                else if !self.blocked(b.x, ny) { b.y = ny; }
-                else { b.goal = None; }
+                // walk the route around walls: head for the next cell on the shortest path
+                match self.route((b.x, b.y), (gx, gy)) {
+                    Some((wx, wy)) => {
+                        let (ex, ey) = (wx - b.x, wy - b.y);
+                        let e = (ex * ex + ey * ey).sqrt().max(1e-4);
+                        let (nx, ny) = (b.x + ex / e * speed.min(e), b.y + ey / e * speed.min(e));
+                        if !self.blocked(nx, ny) { b.x = nx; b.y = ny; } else { b.goal = None; }
+                    }
+                    None => b.goal = None,                                  // no way there
+                }
             }
         }
     }
