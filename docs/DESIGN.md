@@ -105,3 +105,25 @@ Leave behind: the English-word brain, label-based lessons as the teaching method
    and data, never English descriptions. The mind's senses are made from that data at the moment of sensing (the
    eye's small frame is produced off-screen from what is in view; the ear's sound from what is making sound nearby;
    touch from contacts), so the mind gets raw sensation and the world never "tells" it anything.
+
+## 12. Scale and language (2026-12-24)
+
+**Scale:** by default the world is as dense as a Project Zomboid-sized town or more (houses full of things, every
+being with a home, role, job, schedule and relationships), because civilisation must be mimicked. It is Wake's own
+world, not a copy of any game.
+
+**How a laptop holds that much: detail by distance.** Everything near the mind is simulated in full (every object,
+every step). Further away, the same rules run coarser and less often: a distant street simulates "the shop sold 40
+loaves today" instead of every customer. When the mind walks over, that area is filled back in to full detail,
+consistent with what happened while it was coarse. Nothing pops into existence; it was there all along, just
+summarised.
+
+**Language: Rust** for the world.
+- As fast as C, but it refuses to build code with the memory mistakes that crash big simulations, which matters at
+  this size and for a project that must keep running for years.
+- Safe use of every CPU core at once for many beings (rayon), and a ready entity system for huge numbers of things
+  (hecs / bevy_ecs).
+- One small program, headless, no engine.
+- The mind stays in **Python + PyTorch**. The world is given to Python as a module (PyO3), so frames, sound and touch
+  pass in memory, with no files or network in between.
+- The world's content (places, things, roles, rules) lives in plain text data files, editable without code.
