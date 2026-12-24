@@ -90,8 +90,18 @@ Keep and reuse:
 Leave behind: the English-word brain, label-based lessons as the teaching method, and the letter-trained eye weights
 (reference only). Coal 76's saves stay in ATS/checkpoints untouched.
 
-## Open questions
+## 11. Decisions (2026-12-24, Chalce)
 
-1. The world's language: English from the start, or its own and English later?
-2. Which judge speaks first: one "parent" being, or the whole world's reactions?
-3. The first view to build: a tiny 2D top-down for fast training, or a low-res 3D view from the start?
+1. **Language: English, learned, never given.** The world's beings speak English, but it only ever reaches the mind as
+   sound (and as marks on signs, books, screens inside the world). He is never handed English words or tokens, so he
+   picks the language up the way a child does and can change with it. A later world may have its own language
+   mapped to English, so he can learn translation the same way.
+2. **Everything is a judge.** The parent is the first and closest, but friends, teachers, strangers, animals and
+   even plants judge too. A plant tended well grows; neglected, it wilts. That is a judgement. Most judgement is the
+   world's own consequence, not a score handed out.
+3. **No rendering by default.** Like ATS, the world runs headless: it is rules and data. Nothing is drawn on the
+   owner's screen during training. A walkthrough view exists only when asked for, to look in.
+4. **3D, built from rules and data.** The world is three-dimensional, but what it stores and passes around is rules
+   and data, never English descriptions. The mind's senses are made from that data at the moment of sensing (the
+   eye's small frame is produced off-screen from what is in view; the ear's sound from what is making sound nearby;
+   touch from contacts), so the mind gets raw sensation and the world never "tells" it anything.
