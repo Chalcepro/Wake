@@ -1,0 +1,11 @@
+# The first scene: a room with a hearth fire, a wood pile, a grass yard, a water trough.
+# One letter per cell. # wall, . floor, w wood, g grass, ~ water, f fire (a hearth: logs, fuel 3000)
+################
+#..............#
+#..f.......ww..#
+#..............#
+#.....##.......#
+#.....##.......#
+#gggggggggg..~~#
+#gggggggggg..~~#
+################

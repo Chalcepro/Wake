@@ -1,0 +1,8 @@
+# Things in Wake: name, then properties. Plain data; the world's rules read these, nothing here is English for the mind.
+# colour = r g b (0-255) as light would show it; burns = how much fuel it holds (0 = can't burn)
+thing floor   colour=120 100 80   solid=0 burns=0
+thing wall    colour=170 160 150  solid=1 burns=0
+thing wood    colour=140 90 50    solid=1 burns=40
+thing grass   colour=70 130 60    solid=0 burns=6
+thing water   colour=50 90 160    solid=0 burns=0 wet=1
+thing ash     colour=60 60 60     solid=0 burns=0
