@@ -1,4 +1,5 @@
 # Words as sequences of sounds. The mind never receives these lines; it only hears the sound a being makes.
 word hot  h o t
 word no   n o
-word hi   h a i
+word hi   h a y
+word I    a y

@@ -1,10 +1,12 @@
-# Speech sounds, made from scratch: a voice source (throat buzz and/or breath noise) shaped by three resonances of the
-# mouth (formants, Hz). len/gap in ms (gap = silence before it, e.g. the tongue closing before a t).
-# next=1: takes the mouth shape of the sound after it (an h is a breathy start of the next vowel).
-# amp: how strong it is (nasals are quieter). Nothing is recorded.
+# Speech sounds, made from scratch: a voice source (throat buzz and/or breath) passed up a TUBE (throat + mouth),
+# modelled as five resonances in a chain (formants F1-F3 per sound, F4-F5 from the person). Hz; len/gap in ms.
+# gap = silence before it (the tongue closing before a t). next=1: takes the next sound's mouth shape (h is a breathy
+# start of the next vowel). glide = share of the sound spent moving into its shape (small = holds its own shape longer).
+# burst=1: a short wide hiss after a closure (t, k, p), not passed through the tube. amp: strength. Nothing is recorded.
 phone h  voiced=0 noise=1   F=600 1100 2500  len=80  next=1
 phone o  voiced=1 noise=0   F=540 860 2450   len=230
-phone a  voiced=1 noise=0   F=750 1200 2500  len=210
+phone a  voiced=1 noise=0   F=750 1220 2550  len=200
 phone i  voiced=1 noise=0   F=300 2250 3000  len=180
+phone y  voiced=1 noise=0   F=310 2150 2900  len=200 glide=0.85
 phone n  voiced=1 noise=0   F=280 1500 2500  len=110 amp=0.55
-phone t  voiced=0 noise=1   F=3800 4800 5800 len=35  gap=75  amp=0.8
+phone t  voiced=0 noise=1   F=4500 3000 0    len=90  gap=70 amp=0.9 burst=1

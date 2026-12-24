@@ -61,3 +61,23 @@ Same method as the Brim water effect (waterbill-ng `app/static/effects/water/AI.
   one overlapping space. Room: distance makes it quieter and duller, plus a simple reverb.
   Sample `docs/voice-round2.wav` (15 s): three people (leaning small / middle / large), each: "hot" normal, "hot"
   repeated, "no hot" scared; then person 2 saying "hot" from 6 m across a room. Not yet judged.
+
+### Chalce's judgement on round 2 (2026-12-24)
+- Reminds him of the uncanny valley / analog horror.
+- Everything is **muffled together, super blurry**: "hot" could be heard as "fro"/"plo". Needs a **tube**, like an
+  amplifier, so each sound keeps its own presence. Each sound needs "screen time": **morphed** together, not blurred.
+- The **t sounds like a nail tapping glass**, not a hi-hat. A hi-hat is noise, cut short, with a very low fall-off
+  (or an abrupt end that still leaves a little background noise fading from the voice).
+- New test word: **"I"**: "a" into "y", with an extra sound at the end like a soft "e", as a pitch bend. Sounds like
+  this can be kept as extra "letters" in the repo's sound list.
+
+### Identity from pi (Chalce, 2026-12-24)
+Each being is a position in pi: the digits from there become who they are (body, voice, role, likes, dislikes, when
+they get up), like the people in Free Guy. Fixed at birth: if it comes out sounding like a woman, that is how they
+are. They may change it by living, but it is never re-rolled.
+- **Round 3 (2026-12-24), from that judgement:** the mouth is now a **tube**: five resonances chained (throat feeds
+  mouth), F4/F5 from the person's size, so the clear upper part survives. Each sound morphs into its shape over 25%
+  and then holds it ("screen time"). t = silent closure, then a wide hiss (not a ringing tone) with a sharp start,
+  quick fall and a soft breathy tail. New sound "y" (a long glide, for the end of "I"), words "I" and "hi"; the voice
+  bends down at the end of a word. Sample `docs/voice-round3.wav`: three people, each "I" normal, "I" repeated,
+  "hot" normal; then person 2's "I" from across a room. Not yet judged.
