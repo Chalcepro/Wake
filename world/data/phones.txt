@@ -1,0 +1,8 @@
+# Speech sounds, made from scratch: a voice source (buzz from the throat and/or breath noise) shaped by three
+# resonances of the mouth (formants, Hz). len/gap in milliseconds. Words are built from these; nothing is recorded.
+phone h  voiced=0 noise=1   F=600 1100 2500  len=90
+phone o  voiced=1 noise=0   F=520 880 2450   len=210
+phone a  voiced=1 noise=0   F=750 1200 2500  len=200
+phone i  voiced=1 noise=0   F=300 2250 3000  len=170
+phone n  voiced=1 noise=0   F=280 1500 2500  len=90
+phone t  voiced=0 noise=1   F=3800 4800 5800 len=25 gap=55

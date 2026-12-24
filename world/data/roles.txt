@@ -1,0 +1,3 @@
+# Roles: what a being watches for and how it judges. watch = how far it pays attention (cells);
+# warn = how close to danger the one it cares for may get before it speaks; quiet = steps before it speaks again.
+role parent  cares=me watch=8 warn=2.4 says=hot quiet=40 speed=0.03
