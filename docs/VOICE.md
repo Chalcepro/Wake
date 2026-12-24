@@ -209,3 +209,6 @@ Lesson: the first comparison was wrong because trace.wav was mono samples in a s
   into the vowel; the t's hiss is stronger, so a final "hot" keeps its t after the sentence has eased off.
   Training the mouth more would not fix this: it re-says what the carrier says, so lost sounds must be fixed here
   first. Samples `docs/voice-round12.wav` and `docs/voice-round12-learned-mouth.wav`.
+
+### Settled (2026-12-24)
+Chalce: "Let's just go with this." Round 12 is the voice for now (rules + optional learned mouth). Hand-tuning rounds stop; reopen only if a sound is lost.
