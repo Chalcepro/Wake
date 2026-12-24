@@ -5,9 +5,9 @@
 # burst=1: a short wide hiss after a closure (t, k, p), not passed through the tube. amp: strength. Nothing is recorded.
 phone a  voiced=1 noise=0   F=750 1220 2550  len=200
 phone i  voiced=1 noise=0   F=300 2250 3000  len=180
-phone n  voiced=1 noise=0   F=280 1500 2500  len=110 amp=0.55
+phone n  voiced=1 noise=0   F=250 1100 2400  len=100 amp=0.4 glide=0.35
 # t: tongue taps behind the top teeth (short closure), lets go into a quick s-like hiss that fades fast
-phone t  voiced=0 noise=1   F=6000 0 0       len=90  gap=35 amp=0.3 burst=1
+phone t  voiced=0 noise=1   F=6000 0 0       len=90  gap=40 amp=0.5 burst=1
 # y: a low buzz, like a bee close to the mic (voiced with air through it)
 phone y  voiced=1 noise=0.5 F=290 2200 3000  len=110 glide=0.85 amp=0.6
 phone e  voiced=1 noise=0   F=550 1800 2550  len=170

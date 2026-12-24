@@ -200,3 +200,12 @@ Lesson: the first comparison was wrong because trace.wav was mono samples in a s
   carrier into the Formant repo's learned mouth (v2.1, 36 real men's voices); each Wake person gets a made-up blend
   from a seed. Samples: `docs/voice-round11.wav` (rules) and `docs/voice-round11-learned-mouth.wav` (same sentences,
   learned mouth). The mouth was trained on men only, so the higher-voiced person is out of its range.
+
+### Chalce's judgement on round 11 (2026-12-24)
+- Heard "Hi, UeI is her, yes I see you, ueI is her": the n of "no" is lost, and "hot" at a sentence end comes out
+  as "her". Train if possible, else proceed.
+
+- **Round 12 (2026-12-24):** n is now a quiet low hum (mouth closed, sound through the nose) that opens suddenly
+  into the vowel; the t's hiss is stronger, so a final "hot" keeps its t after the sentence has eased off.
+  Training the mouth more would not fix this: it re-says what the carrier says, so lost sounds must be fixed here
+  first. Samples `docs/voice-round12.wav` and `docs/voice-round12-learned-mouth.wav`.
