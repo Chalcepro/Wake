@@ -63,7 +63,7 @@ struct Voice {
 /// How the moment colours speech. pitch/loud multiply; slow > 1 = slower; rise = how much pitch jumps up;
 /// careful > 1 = every sound pushed further toward its clearest shape.
 struct Mood { pitch: f32, range: f32, rise: f32, slow: f32, loud: f32, breath: f32, careful: f32 }
-const NORMAL: Mood = Mood { pitch: 1.0, range: 0.15, rise: 0.08, slow: 1.4, loud: 0.85, breath: 0.0, careful: 1.0 };
+const NORMAL: Mood = Mood { pitch: 1.0, range: 0.15, rise: 0.08, slow: 1.2, loud: 0.85, breath: 0.0, careful: 1.0 };
 const REPEAT: Mood = Mood { pitch: 1.0, range: 0.05, rise: 0.02, slow: 2.0, loud: 1.0, breath: 0.0, careful: 1.25 };
 const SCARED: Mood = Mood { pitch: 1.4, range: 0.35, rise: 0.25, slow: 0.95, loud: 1.0, breath: 0.08, careful: 1.0 };
 
@@ -212,11 +212,11 @@ impl World {
         let is_vowel = |p: &P| p.voiced && p.amp >= 1.0;
         if start && !is_vowel(&ph[0]) {                                     // air begins before a consonant start
             let f = ph[0].f;
-            ph.insert(0, P { voiced: false, noise: 0.3, f, len: 70.0 * mood.slow, gap: 0.0, next: false, amp: 0.35, glide: 0.0, burst: false });
+            ph.insert(0, P { voiced: false, noise: 0.3, f, len: 30.0 * mood.slow, gap: 0.0, next: false, amp: 0.07, glide: 0.0, burst: false });
         }
         if end {                                                            // the air runs out after the last sound
             let f = ph[ph.len() - 1].f;
-            ph.push(P { voiced: false, noise: 0.35, f, len: 240.0 * mood.slow, gap: 0.0, next: false, amp: 0.4, glide: 0.35, burst: false });
+            ph.push(P { voiced: false, noise: 0.35, f, len: 200.0 * mood.slow, gap: 0.0, next: false, amp: 0.12, glide: 0.35, burst: false });
         }
         let total: f32 = ph.iter().map(|p| p.len + p.gap).sum();
         let last_voiced = ph.iter().rposition(|p| p.voiced).unwrap_or(0);
@@ -235,9 +235,11 @@ impl World {
             let y = (1.0 - b - c) * x + b * st[0] + c * st[1];
             st[1] = st[0]; st[0] = y; y
         };
-        let (mut out, mut t_ms, mut st, mut fr) = (vec![], 0.0f32, [[0f32; 2]; TUBE], [[0f32; 4]; 2]);
+        let (mut out, mut t_ms, mut st, mut fr) = (vec![], 0.0f32, [[0f32; 2]; TUBE], [[0f32; 4]; 3]);
         let (mut phase, mut period_f0, mut period_amp, mut last_flow, mut drift, mut odd) = (0.0f32, v.f0, 1.0f32, 0.0f32, 0.0f32, false);
         let mut flow_avg = 0.3f32;
+        let mut lp = [0f32; 2];
+        const LP: f32 = 0.75;                                               // ~10 kHz at 48 kHz: only trims the very top
         let tr0 = self.rng.f() * TAU;
         let mut cur_f = ph[0].f;
         let (mut cur_vm, mut cur_nm, mut cur_amp) = (if ph[0].voiced { 1.0f32 } else { 0.0 }, ph[0].noise, ph[0].amp);
@@ -254,17 +256,15 @@ impl World {
             let (from_vm, from_nm, from_amp) = (cur_vm, cur_nm, cur_amp);
             let (to_vm, to_nm) = (if p.voiced { 1.0f32 } else { 0.0 }, p.noise);
             let n = (p.len * SR as f32 / 1000.0) as usize;
-            let stress = if j <= 1 { 1.15 } else { 1.0 };
+            // (stress is now smooth, below)
             for i in 0..n {
                 let tsec = (t_ms + i as f32 * 1000.0 / SR as f32) / 1000.0;
                 let prog = tsec * 1000.0 / total;
                 let hiss = self.rng.f() * 2.0 - 1.0;
                 if p.burst {
-                    // a t: like a light tap on an open hi-hat: high airy hiss, soft 3 ms start, then a long gentle fade
-                    let e = (1.0 - (-(i as f32) / (0.003 * SR as f32)).exp())
-                        * ((-(i as f32) / (0.03 * SR as f32)).exp() * 0.75 + 0.25 * (-(i as f32) / (0.11 * SR as f32)).exp());
-                    let y = front(&mut fr[0], hiss, p.f[0], 4000.0) * 0.7 + front(&mut fr[1], hiss, p.f[1], 5000.0) * 0.6;
-                    out.push(y * e * p.amp * 2.5);
+                    // one sound: a short burst of hiss in one band (real t: ~3-6 kHz), soft 1 ms start, quick fade
+                    let e = (1.0 - (-(i as f32) / (0.002 * SR as f32)).exp()) * (-(i as f32) / (0.016 * SR as f32)).exp();
+                    out.push(front(&mut fr[2], hiss, p.f[0], 3000.0) * e * p.amp * 4.0);
                     continue;
                 }
                 let g = (i as f32 / (p.glide * n as f32).max(1.0)).min(1.0);
@@ -303,12 +303,19 @@ impl World {
                 }
                 // hiss is made near the front of the mouth, so only the mouth's own upper shape colours it;
                 // it follows the same morphing shape as the voice, so buzz and hiss melt into each other
-                let fh = front(&mut fr[0], hiss, cur_f[1].max(900.0), 1400.0) + 0.7 * front(&mut fr[1], hiss, cur_f[2].max(1800.0), 2200.0);
+                let fh = front(&mut fr[0], hiss, cur_f[1].max(900.0), 700.0) + 0.6 * front(&mut fr[1], hiss, cur_f[2].max(1800.0), 900.0);
                 y += cur_nm * fh * HISS;
                 // one continuous sound: it only fades in at the very start and out at the very end
-                let attack = if j == 0 { (i as f32 / (0.045 * SR as f32)).min(1.0).powf(1.5) } else { 1.0 };
-                let release = if j == last { (((n - i) as f32) / n as f32).powf(1.6) } else { 1.0 };
-                out.push(y * attack * release * cur_amp * stress);
+                let attack = if j == 0 { (i as f32 / (0.045 * SR as f32)).min(1.0).powf(1.5) }
+                    else if ph[j - 1].burst { (i as f32 / (0.03 * SR as f32)).min(1.0) } else { 1.0 };
+                let release = if j == last { (((n - i) as f32) / n as f32).powf(1.6) }
+                    else if ph[j + 1].gap > 0.0 { ((n - i) as f32 / (0.05 * SR as f32)).min(1.0).powf(1.5) } else { 1.0 };
+                // a real word peaks early and eases off; it is never a flat block
+                let q = prog.min(1.0); let ease = 1.0 - 0.5 * q * q * (3.0 - 2.0 * q);
+                let stress = 1.0 + 0.15 * (1.0 - (prog / 0.35).min(1.0));       // the start is said boldly, easing off smoothly
+                // real voices fade above ~5 kHz: two gentle low-pass steps (the chained tube alone stays too bright)
+                lp[0] += (y - lp[0]) * LP; lp[1] += (lp[0] - lp[1]) * LP;
+                out.push(lp[1] * attack * release * ease * cur_amp * stress);
             }
             t_ms += p.len;
         }
@@ -326,14 +333,14 @@ impl World {
         for d in [1116.0f32, 1188.0, 1277.0, 1356.0] {
             let d = (d * (SR as f32 / 44100.0) * size) as usize;
             let mut buf = vec![0f32; n];
-            for i in 0..n { buf[i] = near[i] + if i >= d { buf[i - d] * 0.8 } else { 0.0 }; wet[i] += buf[i] * 0.25; }
+            for i in 0..n { buf[i] = near[i] + if i >= d { buf[i - d] * 0.7 } else { 0.0 }; wet[i] += buf[i] * 0.25; }
         }
         for d in [556usize, 441] {
             let d = (d as f32 * (SR as f32 / 44100.0)) as usize;
             let mut buf = vec![0f32; n];
             for i in 0..n { let back = if i >= d { buf[i - d] } else { 0.0 }; buf[i] = wet[i] + back * 0.5; wet[i] = back - buf[i] * 0.5; }
         }
-        let (dg, wg) = (1.0 / (1.0 + dist * dist * 0.08), (dist / (dist + 2.5)) * 0.35);
+        let (dg, wg) = (1.0 / (1.0 + dist * dist * 0.08), (dist / (dist + 4.0)) * 0.14);
         for i in 0..n { out[i] = near[i] * dg + wet[i] * wg; }
         out
     }
@@ -557,7 +564,9 @@ fn main() {
         let mut w = World::load(dir, 7);
         let mut r = Rng(0xA5A5_1234_9876_0001);
         let v: Vec<Voice> = [0.15f32, 0.5, 0.85].iter().map(|&sz| voice_from(&mut r, sz)).collect();
-        let s = w.say(&word.split('-').collect::<Vec<_>>(), &v[2], &NORMAL);
+        let who = std::env::args().skip_while(|a| a != "--who").nth(1).and_then(|n| n.parse::<usize>().ok()).unwrap_or(3);
+        let s = w.say(&word.split('-').collect::<Vec<_>>(), &v[who - 1], &NORMAL);
+        wav_at("trace.wav", &s.iter().flat_map(|&x| [x, x]).collect::<Vec<_>>(), SR);   // the file is stereo: both ears
         for c in s.chunks(SR * 3 / 100) {
             let rms = (c.iter().map(|x| x * x).sum::<f32>() / c.len() as f32).sqrt();
             let zc = c.windows(2).filter(|p| (p[0] < 0.0) != (p[1] < 0.0)).count() as f32 / (c.len() as f32 / SR as f32) / 2.0;

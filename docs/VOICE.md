@@ -138,3 +138,21 @@ night, the moon's path. Still fixed by position, still nobody hand-picks.
   by the same morphing mouth; level set so consonants are about a third of a vowel. Same people as round 5.
   New `--trace word` mode prints loudness/brightness every 30 ms. Sample `docs/voice-round6.wav`: per person
   "I", "hot", "no I hot" (a sentence); then "I" from across a room.
+
+### Seeing sound (2026-12-24)
+`tools/spectro.py` draws spectrograms (frequencies over time, loudness on top) so rounds can be checked by eye.
+Chalce asked for it because Claude can't hear. References: the CoalOS letter/word clips (Piper voices: alan, joe...)
+and, when he records one, Chalce's own voice: used **only to measure** how real sounds look (where hiss sits, how
+long transitions take), never copied. `world -- --trace word --who N` writes `trace.wav` for one word.
+Lesson: the first comparison was wrong because trace.wav was mono samples in a stereo file (fixed).
+
+### Chalce's judgement on round 6 (2026-12-24)
+- The reverb is too strong.
+
+- **Round 7 (2026-12-24), from the spectrogram vs real "hat" and "i":** reverb about a third as wet. h and the breath
+  before a consonant start: shorter and fainter (they were a 0.2 s wall of hiss). t: a short real closure again (real
+  speech has one, ~40 ms) then one short burst in one band (~4.5 kHz) at about a fifth of the vowel, own filter
+  memory (removed a click). Slightly faster (x1.2, words were 50% longer than the reference). Words peak early and
+  ease off instead of a flat block; start stress eases smoothly (removed a click). High-frequency balance measured
+  against references: ours -30 dB (5-10 kHz vs 0.1-1 kHz), references -27 and -33. Sheet:
+  `docs/voice-round7-vs-reference.png`. Sample `docs/voice-round7.wav` (same order as round 6).
