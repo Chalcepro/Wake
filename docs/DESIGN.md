@@ -1,0 +1,97 @@
+# Wake: design (paper only, no code yet)
+
+Wake is a world, and a way for a mind to wake up inside it. It stands alone: Hex can draw it, ATS or a new Coal
+can live in it, but Wake depends on neither. Started 2026-12-24 after Coal 76's labelled reading rounds plateaued
+(seven rounds, 0 whole words read).
+
+## 1. The idea in one paragraph
+
+The mind never receives labels, tokens or facts. Its senses pass raw live feeds (light, sound pressure, touch) and it
+forms its own native code from them. Words only reach it the way they reach a child: someone in the world says "cat"
+while a cat walks past. Good, neutral and bad come from judges, but they arrive as things in the world (a word, an
+effect, a visual), and whether something was good is often only known afterwards. The world is rich, procedural and
+rule-bound; the mind is an outsider in it with a purpose, who must follow its rules.
+
+## 2. The world is places and actions
+
+Wake describes everything as data, never as code baked into one engine:
+
+- **Places**: where things are (a room, a road, a market stall, a river bank), with what is in them.
+- **Things**: objects and beings, each with properties (hot, heavy, alive, owned by someone, edible to animals...).
+- **Actions**: what can be done where (open, take, give, push, speak, trade, fight, rest), each with its rules and
+  consequences.
+- **Rules**: the laws every being must follow (ownership, fire burns, stealing has consequences, tributes are owed,
+  wars change who may go where).
+
+Any engine reads the same description. Hex can draw it in 3D, a tiny 2D view can draw it for fast training, and a
+text view can describe it for checks. This is the "store only locations and actions" idea applied to the world itself.
+
+## 3. Senses: raw feeds, no identification
+
+| Sense | What passes | First size (laptop) |
+|---|---|---|
+| Eye | the rendered view, scanned like an old TV, frame after frame | ~160 x 90, 10-15 fps, colour |
+| Ear | sound pressure at real loudness, two ears | 16 kHz, short windows |
+| Touch / body | contact, pressure, heat, joint positions | a small grid per hand + body |
+
+No sense names anything. The mind's own learned compression turns the streams into its inner code.
+
+## 4. Words come from the world
+
+- Beings in the world speak in the world's language (English only if the world is set to English).
+- Labels happen by coincidence of senses: a cat passes, someone says "cat". Nothing is a guaranteed 1-1 truth.
+- **Dream start**: the mind may begin with blurred, half-right impressions instead of clean facts, so everything
+  stays open to correction. Being wrong at first is expected.
+
+## 5. How it learns
+
+1. **Main drive: predict the next moment** in every sense. This is learning even when no judge speaks, and it is how
+   the inner code forms. (Reward alone is far too slow: game-playing systems needed hundreds of millions of frames.)
+2. **Judges steer**: family or the world give good / neutral / bad (+1 / 0 / -1 underneath), delivered as a word, an
+   effect or a visual. "Good" is only a sound until it has been paired with the +1 enough times.
+3. **Hindsight**: value is often known only later, so the mind needs memory of what led where. The notebook
+   (meaning kept as evidence, re-checked, allowed to be stale or corrected) is that memory.
+4. **The judge becomes built in**: over time the mind predicts the family's judgement before it is spoken. That
+   inner pass is its conscience (same mechanism as the self/conscience plan for Coal).
+
+## 6. The body and waking up
+
+The mind is tuned to its own senses and body. If it is moved to a different body it must **notice** ("this body is
+new to me") and recalibrate, like a person getting used to new glasses. It must never run in a new body without
+noticing. This keeps "portable like a USB" true: portable, with a waking-up phase.
+
+## 7. The outsider with a purpose
+
+The mind is in the world, not the centre of it. Wars, trade, relationships, tributes and consequences go on around
+it. It does not mingle for its own sake, has a higher purpose there, and MUST follow the world's rules.
+
+## 8. Small enough to build
+
+Procedural first: a whole 3D shooter (.kkrieger) fits in 96 KB because it is generated, not stored. Wake should be
+generated from rules and seeds, so it can be rich without huge files and can run on the laptop.
+
+## 9. First test (the smallest real one)
+
+One small scene. The mind only predicts the next moment, plus one rule with a judge: fire burns (-1 on touch, with a
+world being saying "hot!"). Success = after a few hours it keeps away from fire without ever being told what fire is,
+and reacts to the word "hot" before touching. If that works, the approach works in miniature.
+
+## 10. Salvaged from Coal 76
+
+Keep and reuse:
+- the world and body plumbing (Luanti world, screen capture, input drivers, CoalOS),
+- the ear's raw sound path (already the waveform, not text),
+- judge and feeling rules (valence before labels, no hunger ever, conscience as an inner pass),
+- the notebook design (memory as evidence),
+- training habits (new exam questions each run, long runs in external windows, backups before changes,
+  switches instead of deleting experiments),
+- the lesson generators (fonts, words, screens, sounds) as things that exist in the world, not as flash cards.
+
+Leave behind: the English-word brain, label-based lessons as the teaching method, and the letter-trained eye weights
+(reference only). Coal 76's saves stay in ATS/checkpoints untouched.
+
+## Open questions
+
+1. The world's language: English from the start, or its own and English later?
+2. Which judge speaks first: one "parent" being, or the whole world's reactions?
+3. The first view to build: a tiny 2D top-down for fast training, or a low-res 3D view from the start?
