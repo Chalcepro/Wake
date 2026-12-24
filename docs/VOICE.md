@@ -116,3 +116,25 @@ night, the moon's path. Still fixed by position, still nobody hand-picks.
   t fades out over 90 ms into it. Depth: some of the airflow itself is mixed in (chest, more for bigger people):
   energy under 300 Hz 7% -> 26%. A word's first sound starts softer and clean (45 ms). Vowel purity kept (15-21 dB).
   The added trait reshuffled the seed again: new people (244 / 199 / 122 Hz). Sample `docs/voice-round5.wav`.
+
+### Chalce's judgement on round 5 (2026-12-24)
+- "I" is not bad, and fine inside a sentence. But the body has to push air out to speak, and it recovers:
+  - a **word said alone** gets an effect after it (the air finishing); a **sentence** gets it once, after the whole
+    sentence; words inside a sentence just flow;
+  - a sentence (or lone word) that **starts with a consonant** gets an effect at its start too.
+- The t sounds like a sound designer's explosion: a **sound effect made of several sounds**, not a sound. A sound is
+  one thing, usually with just a fade in or out. Stop imitating drums.
+- **Morph like early AI video**: when an old AI video turned the camera around a character, instead of correctly
+  passing through the side and then the back, it warped straight from one view into the other, both melting together.
+  Sounds should change that way: a vowel **warps directly into** the consonant (and back), one continuous sound, not
+  a pause and then a separate burst.
+- **Round 6 (2026-12-24), from that judgement:** sounds **warp** into each other: the tube shape, the buzz-vs-hiss
+  mix and the strength all melt from one sound to the next, so a word is one continuous sound; only the very start
+  fades in and the very end fades out. t is no longer a closure + burst: the o's buzz melts into hiss over half the
+  t while the mouth shape slides. **Body air effects**: a breath of air before a consonant start, and the air running
+  out after the last word (a lone word, or once at the end of a sentence; words inside a sentence just flow).
+  Found and fixed the "explosion": a chain of 16 resonances boosts high frequencies enormously, so hiss sent through
+  it came out ~200x the vowel. Hiss now has its own path at the front of the mouth (where it is really made), shaped
+  by the same morphing mouth; level set so consonants are about a third of a vowel. Same people as round 5.
+  New `--trace word` mode prints loudness/brightness every 30 ms. Sample `docs/voice-round6.wav`: per person
+  "I", "hot", "no I hot" (a sentence); then "I" from across a room.
