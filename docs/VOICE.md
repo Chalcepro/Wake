@@ -181,3 +181,11 @@ Lesson: the first comparison was wrong because trace.wav was mono samples in a s
   t: 35 ms tap closure, then one ~6 kHz hiss fading in ~30 ms. New phones: s (held hiss), e, and y as a voiced
   buzz with air in it; new word "yes". Fix: going into a hiss, the buzz now stops before the mouth moves (the moving
   buzz squealed up to 9 kHz). Sample `docs/voice-round9.wav`.
+
+### Chalce's judgement on round 9 (2026-12-24)
+- Keeps hearing "Ue" / "Hu er" and doesn't like it. Move on to sentences.
+
+- **Round 10 (2026-12-24), first sentences:** "hi", "no it is hot", "yes I see you", "is it hot" per person.
+  A sentence is now one breath: the words' sounds melt into each other (before, each word was its own utterance
+  with a gap, its own fade and its own loudness). The o of "hot" opened toward "ah" (the old one sat near u, a
+  likely cause of "hu-er"); h shorter. New phones u, ee; words it, is, see, you. Ease-off over a sentence gentler.

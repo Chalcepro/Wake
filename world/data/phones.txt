@@ -3,8 +3,6 @@
 # gap = silence before it (the tongue closing before a t). next=1: takes the next sound's mouth shape (h is a breathy
 # start of the next vowel). glide = share of the sound spent moving into its shape (small = holds its own shape longer).
 # burst=1: a short wide hiss after a closure (t, k, p), not passed through the tube. amp: strength. Nothing is recorded.
-phone h  voiced=0 noise=1   F=600 1100 2500  len=60  next=1 amp=0.3
-phone o  voiced=1 noise=0   F=540 860 2450   len=230
 phone a  voiced=1 noise=0   F=750 1220 2550  len=200
 phone i  voiced=1 noise=0   F=300 2250 3000  len=180
 phone n  voiced=1 noise=0   F=280 1500 2500  len=110 amp=0.55
@@ -15,3 +13,8 @@ phone y  voiced=1 noise=0.5 F=290 2200 3000  len=110 glide=0.85 amp=0.6
 phone e  voiced=1 noise=0   F=550 1800 2550  len=170
 # s: the full hiss, held longer and stronger than a t's release
 phone s  voiced=0 noise=1   F=500 6000 7200  len=220 amp=0.55
+# o as in hot: open jaw, closer to 'ah' (the old, lower o was heard as 'u')
+phone o  voiced=1 noise=0   F=720 1120 2500  len=200
+phone h  voiced=0 noise=1   F=720 1200 2500  len=45  next=1 amp=0.25
+phone u  voiced=1 noise=0   F=320 900 2300   len=200
+phone ee voiced=1 noise=0   F=280 2300 3000  len=200

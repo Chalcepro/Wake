@@ -183,12 +183,13 @@ impl World {
 
     /// Several words with short pauses between them.
     fn say(&mut self, words: &[&str], v: &Voice, mood: &Mood) -> Vec<f32> {
-        let mut out = vec![];
-        for (i, w) in words.iter().enumerate() {
-            if i > 0 { out.extend(std::iter::repeat(0.0).take((0.14 * mood.slow * RATE as f32) as usize)); }
-            out.extend(self.speak(w, v, mood, i == 0, i + 1 == words.len()));
+        // a sentence is one breath: its words' sounds run together and melt into each other, like inside a word
+        let key = words.join(" ");
+        if !self.words.contains_key(&key) {
+            let seq = words.iter().flat_map(|w| self.words[*w].clone()).collect();
+            self.words.insert(key.clone(), seq);
         }
-        out
+        self.speak(&key, v, mood, true, true)
     }
 
     /// A being's speech, made from scratch (voice round 6, see docs/VOICE.md). Made at SR (48 kHz).
@@ -317,7 +318,7 @@ impl World {
                 let release = if j == last { (((n - i) as f32) / n as f32).powf(1.6) }
                     else if ph[j + 1].gap > 0.0 { ((n - i) as f32 / (0.05 * SR as f32)).min(1.0).powf(1.5) } else { 1.0 };
                 // a real word peaks early and eases off; it is never a flat block
-                let q = prog.min(1.0); let ease = 1.0 - 0.5 * q * q * (3.0 - 2.0 * q);
+                let q = prog.min(1.0); let ease = 1.0 - 0.3 * q * q * (3.0 - 2.0 * q);
                 let stress = 1.0 + 0.15 * (1.0 - (prog / 0.35).min(1.0));       // the start is said boldly, easing off smoothly
                 // real voices fade above ~5 kHz: two gentle low-pass steps (the chained tube alone stays too bright)
                 lp[0] += (y - lp[0]) * LP; lp[1] += (lp[0] - lp[1]) * LP;
@@ -594,7 +595,7 @@ fn main() {
         for (i, v) in people.iter().enumerate() {
             println!("person {}: pitch {:.0} Hz, size {:.2}, open {:.2}, rasp {:.2}, breath {:.2}, wobble {:.1} Hz, quirks {:?}",
                 i + 1, v.f0, v.scale, v.open, v.rasp, v.breath, v.trem.0, v.quirks.iter().map(|q| q.0.clone()).collect::<Vec<_>>());
-            for word in [&["hot"][..], &["yes"], &["no", "hot"]] { let s = w.say(word, v, &NORMAL); put(&mut all, s); }
+            for word in [&["hi"][..], &["no", "it", "is", "hot"], &["yes", "I", "see", "you"], &["is", "it", "hot"]] { let s = w.say(word, v, &NORMAL); put(&mut all, s); }
         }
         wav_at("voices.wav", &all, SR);
         println!("wrote voices.wav");

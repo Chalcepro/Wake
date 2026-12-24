@@ -4,3 +4,7 @@ word no   n o
 word hi   h a y
 word I    a y
 word yes  y e s
+word it   i t
+word is   i s
+word see  s ee
+word you  y u
