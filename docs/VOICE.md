@@ -35,3 +35,29 @@ Same method as the Brim water effect (waterbill-ng `app/static/effects/water/AI.
   Sample `docs/voice-round1.wav`: "hot" by man / woman / child, each calm then scared. Measured pitch: man 109 / 165 Hz,
   woman 208 / 320, child 271 / 444 (typical real ranges: men ~85-155, women ~165-255, children ~250-300 calm).
   Mouth unchanged (round 2). Not yet judged.
+
+### Chalce's judgement on round 1 (2026-12-24)
+- Heard "not", not "hot". It fails all three of "please repeat that": **too fast, too quiet, sounds odd**.
+- **Default delivery = clear, like someone reading aloud / a narrator**: bold, takes its time, every sound pronounced.
+  Each sound blends into the next (e.g. "not": n stressed a little, then blended into o), then a short silent pause
+  before a stop consonant, then the t as a quick noise burst, like a hi-hat. Everyone speaks in that format by default,
+  edited a little faster or slower per person.
+- **"Say that again" mode**: slower still, every sound as clear as possible, expression mostly gone, same voice.
+- **A voice is not its pitch.** Who someone is comes from many things together:
+  - their own **pronunciation quirks**: particular sounds come out their own way (his own R; "directory" comes out
+    closer to "directowy"); a person can sound like someone else on one word only;
+  - their **colour**: which frequency bands are strong, how wide they are, where most of the voice's energy sits;
+  - how much **noise** their voice lets through (breath, rasp);
+  - a **living texture**: a person-specific random wobble applied to every sound while they speak (not room reverb);
+  - loudness and style.
+  These overlap between people: some men sound like women and the other way round, and someone can sing like a
+  famous singer but not talk like them. So voices come from one continuous, overlapping space, not man/woman bins.
+- Room reverb and distance fall-off still wanted too.
+- **Round 2 (2026-12-24), from that judgement:** default delivery is now clear/narrator (x1.4 slower, louder,
+  first sounds stressed); "repeat" mode (x2 slower, flatter, sounds pushed to their clearest shape); the mouth
+  glides from each sound into the next; h takes the next vowel's shape; t = silent closure then a fast-dying burst.
+  Identity is no longer just pitch: own resonance colour, resonance width, fold open time (soft/pressed), rasp, breath,
+  own wobble rate/depth and slow random drift, and pronunciation quirks (some sounds shifted their own way), all from
+  one overlapping space. Room: distance makes it quieter and duller, plus a simple reverb.
+  Sample `docs/voice-round2.wav` (15 s): three people (leaning small / middle / large), each: "hot" normal, "hot"
+  repeated, "no hot" scared; then person 2 saying "hot" from 6 m across a room. Not yet judged.

@@ -42,14 +42,39 @@ fn num(m: &Props, k: &str, i: usize, d: f32) -> f32 { m.get(k).and_then(|v| v.ge
 #[derive(Clone)]
 struct Thing { colour: [f32; 3], solid: bool, burns: u16, wet: bool }
 
-struct Phone { voiced: bool, noise: f32, f: [f32; 3], len: f32, gap: f32 }
+struct Phone { voiced: bool, noise: f32, f: [f32; 3], len: f32, gap: f32, next: bool, amp: f32 }
 
 struct Body { height: f32, width: f32, skin: [f32; 3], shirt: [f32; 3], legs: [f32; 3] }
-struct Voice { f0: f32, scale: f32, breath: f32 }
-/// How the moment colours speech. pitch/loud are multipliers; slow > 1 = slower; rise = how much pitch jumps up.
-struct Mood { pitch: f32, range: f32, rise: f32, slow: f32, loud: f32, breath: f32 }
-const CALM: Mood = Mood { pitch: 1.0, range: 0.12, rise: 0.04, slow: 1.1, loud: 0.7, breath: 0.03 };
-const SCARED: Mood = Mood { pitch: 1.4, range: 0.35, rise: 0.25, slow: 0.75, loud: 1.0, breath: 0.08 };
+/// Who a voice is: far more than pitch (docs/VOICE.md). Drawn from one continuous, overlapping space.
+struct Voice {
+    f0: f32,              // speaking pitch, Hz
+    scale: f32,           // size of throat + mouth: >1 = smaller = higher resonances
+    fmul: [f32; 3],       // own colour: each resonance nudged its own way
+    bw: f32,              // how wide the resonances are (narrow = ringing, wide = dull)
+    open: f32,            // how long the folds stay open per cycle (more = softer/breathier, less = brighter/pressed)
+    breath: f32, rasp: f32,              // how much noise the voice lets through
+    trem: (f32, f32), flutter: f32,      // living texture: own wobble rate + depth, own slow random drift
+    quirks: Vec<(String, [f32; 3])>,     // own pronunciation: certain sounds come out shifted
+}
+/// How the moment colours speech. pitch/loud multiply; slow > 1 = slower; rise = how much pitch jumps up;
+/// careful > 1 = every sound pushed further toward its clearest shape.
+struct Mood { pitch: f32, range: f32, rise: f32, slow: f32, loud: f32, breath: f32, careful: f32 }
+const NORMAL: Mood = Mood { pitch: 1.0, range: 0.15, rise: 0.08, slow: 1.4, loud: 0.85, breath: 0.0, careful: 1.0 };
+const REPEAT: Mood = Mood { pitch: 1.0, range: 0.05, rise: 0.02, slow: 2.0, loud: 1.0, breath: 0.0, careful: 1.25 };
+const SCARED: Mood = Mood { pitch: 1.4, range: 0.35, rise: 0.25, slow: 0.95, loud: 1.0, breath: 0.08, careful: 1.0 };
+
+/// A new voice. size 0..1 leans small..large, but every trait also has its own spread, so they overlap.
+fn voice_from(r: &mut Rng, size: f32) -> Voice {
+    let f0 = (265.0 - 165.0 * size) * (r.range(-0.18, 0.18)).exp();
+    let scale = (1.3 - 0.33 * size) * (1.0 + r.range(-0.06, 0.06));
+    let mut quirks = vec![];
+    for p in ["o", "a", "i", "n"] { if r.f() < 0.35 { quirks.push((p.to_string(), [1.0 + r.range(-0.14, 0.14), 1.0 + r.range(-0.12, 0.12), 1.0 + r.range(-0.08, 0.08)])); } }
+    Voice {
+        f0, scale, fmul: [1.0 + r.range(-0.07, 0.07), 1.0 + r.range(-0.07, 0.07), 1.0 + r.range(-0.07, 0.07)],
+        bw: r.range(0.75, 1.5), open: r.range(0.38, 0.65), breath: r.range(0.01, 0.1), rasp: r.range(0.0, 0.25) * r.f(),
+        trem: (r.range(3.5, 7.0), r.range(0.004, 0.03)), flutter: r.range(0.004, 0.02), quirks,
+    }
+}
 
 struct Being {
     x: f32, y: f32, role: Props, body: Body, voice: Voice,
@@ -78,7 +103,8 @@ impl World {
         let phones = records(&read("phones.txt"), "phone").into_iter().map(|(n, m)| (n, Phone {
             voiced: num(&m, "voiced", 0, 1.0) > 0.0, noise: num(&m, "noise", 0, 0.0),
             f: [num(&m, "F", 0, 500.0), num(&m, "F", 1, 1500.0), num(&m, "F", 2, 2500.0)],
-            len: num(&m, "len", 0, 100.0), gap: num(&m, "gap", 0, 0.0) })).collect();
+            len: num(&m, "len", 0, 100.0), gap: num(&m, "gap", 0, 0.0),
+            next: num(&m, "next", 0, 0.0) > 0.0, amp: num(&m, "amp", 0, 1.0) })).collect();
         let words = records(&read("words.txt"), "word").into_iter().map(|(n, m)| (n, m["_"].clone())).collect();
         let map = read("start.txt");
         let rows: Vec<&str> = map.lines().filter(|l| !l.starts_with("# ") && !l.is_empty()).collect();
@@ -147,55 +173,104 @@ impl World {
     }
     fn day(&self) -> f32 { 0.55 + 0.45 * ((self.tick as f32) / 2400.0 * TAU).cos() }
 
-    /// A being's speech, made from scratch (voice round 1, see docs/VOICE.md).
-    /// Throat: a real glottal pulse shape (folds open slowly, snap shut, stay closed), with jitter (pitch varies a
-    /// little every cycle), shimmer (loudness too), slow drift and breath noise riding on the airflow.
-    /// The moment (mood) sets pitch, range, speed, loudness and breathiness. Mouth: three resonances per sound (round 2).
+    /// Several words with short pauses between them.
+    fn say(&mut self, words: &[&str], v: &Voice, mood: &Mood) -> Vec<f32> {
+        let mut out = vec![];
+        for (i, w) in words.iter().enumerate() {
+            if i > 0 { out.extend(std::iter::repeat(0.0).take((0.14 * mood.slow * RATE as f32) as usize)); }
+            out.extend(self.speak(w, v, mood));
+        }
+        out
+    }
+
+    /// A being's speech, made from scratch (voice round 2, see docs/VOICE.md).
+    /// Throat: glottal pulse with this person's open time, jitter/shimmer, rasp, breath, own wobble and drift.
+    /// Mouth: three resonances that GLIDE from one sound into the next; quirks shift this person's sounds.
     fn speak(&mut self, word: &str, v: &Voice, mood: &Mood) -> Vec<f32> {
         let seq = self.words[word].clone();
-        let total: f32 = seq.iter().map(|p| self.phones[p].len + self.phones[p].gap).sum::<f32>() * mood.slow;
+        let ph: Vec<(bool, f32, [f32; 3], f32, f32, bool, f32)> = seq.iter().map(|p| {
+            let x = &self.phones[p];
+            let mut f = x.f;
+            if let Some((_, q)) = v.quirks.iter().find(|q| &q.0 == p) { for k in 0..3 { f[k] *= q[k]; } }
+            let neutral = [500.0, 1500.0, 2500.0];
+            for k in 0..3 { f[k] = (neutral[k] + (f[k] - neutral[k]) * mood.careful) * v.fmul[k] * v.scale; }
+            (x.voiced, x.noise, f, x.len * mood.slow, x.gap * mood.slow, x.next, x.amp)
+        }).collect();
+        let total: f32 = ph.iter().map(|p| p.3 + p.4).sum();
         let (mut out, mut t_ms, mut st) = (vec![], 0.0f32, [[0f32; 2]; 3]);
-        let (mut phase, mut period_f0, mut period_amp, mut last_flow) = (0.0f32, v.f0, 1.0f32, 0.0f32);
-        let drift = self.rng.f() * TAU;
-        for p in &seq {
-            let (voiced, noise, f, len, gap) = { let ph = &self.phones[p]; (ph.voiced, ph.noise, ph.f, ph.len * mood.slow, ph.gap * mood.slow) };
+        let (mut phase, mut period_f0, mut period_amp, mut last_flow, mut drift, mut odd) = (0.0f32, v.f0, 1.0f32, 0.0f32, 0.0f32, false);
+        let tr0 = self.rng.f() * TAU;
+        let mut cur_f = ph[0].2;
+        for (j, &(voiced, noise, f, len, gap, next, amp)) in ph.iter().enumerate() {
             out.extend(std::iter::repeat(0.0).take((gap * RATE as f32 / 1000.0) as usize));
             t_ms += gap;
+            let target = if next && j + 1 < ph.len() { ph[j + 1].2 } else { f };
+            let from = if j == 0 || ph[j - 1].0 != voiced || gap > 0.0 { target } else { cur_f };
             let n = (len * RATE as f32 / 1000.0) as usize;
+            let stress = if j <= 1 { 1.15 } else { 1.0 };                 // the start of the word is said boldly
             for i in 0..n {
                 let tsec = (t_ms + i as f32 * 1000.0 / RATE as f32) / 1000.0;
                 let prog = tsec * 1000.0 / total;
-                // pitch contour: mood lifts it; scared rises fast then drops, calm just falls gently
+                // glide: the mouth moves from the last sound's shape into this one over the first 40%
+                let g = (i as f32 / (0.4 * n as f32)).min(1.0);
+                let g = g * g * (3.0 - 2.0 * g);
+                for k in 0..3 { cur_f[k] = from[k] + (target[k] - from[k]) * g; }
+                drift += (self.rng.f() - 0.5) * v.flutter * 0.02 - drift * 0.0008;   // own slow random drift
                 let shape = mood.rise * (prog * PI).sin() - mood.range * prog;
-                let wobble = 0.012 * (TAU * 5.0 * tsec + drift).sin() + 0.02 * (TAU * 0.7 * tsec + drift * 2.0).sin();
+                let wobble = v.trem.1 * (TAU * v.trem.0 * tsec + tr0).sin() + drift;
                 let f0 = v.f0 * mood.pitch * (1.0 + shape + wobble);
                 phase += period_f0 / RATE as f32;
-                if phase >= 1.0 {                                       // a new cycle of the folds: jitter + shimmer
-                    phase -= 1.0;
-                    period_f0 = f0 * (1.0 + self.rng.range(-0.012, 0.012));
-                    period_amp = 1.0 + self.rng.range(-0.06, 0.06);
+                if phase >= 1.0 {
+                    phase -= 1.0; odd = !odd;
+                    period_f0 = f0 * (1.0 + self.rng.range(-0.01, 0.01));
+                    period_amp = (1.0 + self.rng.range(-0.05, 0.05)) * if odd { 1.0 - v.rasp } else { 1.0 };
                 }
-                // Rosenberg pulse: opening 40% of the cycle, closing 16%, then shut
-                let flow = if phase < 0.4 { 0.5 * (1.0 - (PI * phase / 0.4).cos()) }
-                           else if phase < 0.56 { (PI * (phase - 0.4) / 0.32).cos() } else { 0.0 } * period_amp;
-                let glottal = (flow - last_flow) * 20.0;                // what leaves the lips is the change in flow
+                let (tp, tn) = (v.open * 0.72, v.open * 0.28);
+                let flow = if phase < tp { 0.5 * (1.0 - (PI * phase / tp).cos()) }
+                           else if phase < tp + tn { (PI * (phase - tp) / (2.0 * tn)).cos() } else { 0.0 } * period_amp;
+                let glottal = (flow - last_flow) * 20.0;
                 last_flow = flow;
-                let breath = (self.rng.f() * 2.0 - 1.0) * (v.breath + mood.breath) * (0.3 + flow);
-                let src = if voiced { glottal + breath * 0.5 } else { 0.0 } + noise * (self.rng.f() * 2.0 - 1.0) * 0.3;
+                let hiss = self.rng.f() * 2.0 - 1.0;
+                let breath = hiss * (v.breath + mood.breath) * (0.3 + flow);
+                let src = if voiced { glottal + breath * 0.5 } else { 0.0 } + noise * hiss * 0.3;
                 let mut y = 0.0;
                 for k in 0..3 {
-                    let a = (-PI * [80.0, 110.0, 150.0][k] / RATE as f32).exp();
-                    let o = (1.0 - a) * src + 2.0 * a * (TAU * f[k] * v.scale / RATE as f32).cos() * st[k][0] - a * a * st[k][1];
+                    let a = (-PI * [80.0, 110.0, 150.0][k] * v.bw / RATE as f32).exp();
+                    let o = (1.0 - a) * src + 2.0 * a * (TAU * cur_f[k] / RATE as f32).cos() * st[k][0] - a * a * st[k][1];
                     st[k][1] = st[k][0]; st[k][0] = o;
                     y += o * [1.0, 0.6, 0.3][k];
                 }
-                let env = (i as f32 / (0.012 * RATE as f32)).min(1.0) * ((n - i) as f32 / (0.02 * RATE as f32)).min(1.0);
-                out.push(y * env);
+                // a t is a quick burst that dies away fast (hi-hat-like); other sounds fade in and out gently
+                let env = if !voiced && gap > 0.0 { (-(i as f32) / (0.008 * RATE as f32)).exp() }
+                          else { (i as f32 / (0.015 * RATE as f32)).min(1.0) * ((n - i) as f32 / (0.03 * RATE as f32)).min(1.0) };
+                out.push(y * env * amp * stress);
             }
             t_ms += len;
         }
         let peak = out.iter().fold(1e-6f32, |m, s| m.max(s.abs()));
-        out.iter().map(|s| s / peak * 0.5 * mood.loud).collect()
+        out.iter().map(|s| s / peak * 0.85 * mood.loud).collect()
+    }
+
+    /// The room: the same sound heard from further away is quieter, duller and wetter (simple Schroeder reverb).
+    fn room(dry: &[f32], size: f32, dist: f32) -> Vec<f32> {
+        let n = dry.len() + RATE;
+        let (mut out, mut lp) = (vec![0f32; n], 0.0f32);
+        let dull = (1.0 / (1.0 + dist * 0.35)).max(0.15);
+        let near: Vec<f32> = (0..n).map(|i| { let x = if i < dry.len() { dry[i] } else { 0.0 }; lp += (x - lp) * dull; lp }).collect();
+        let mut wet = vec![0f32; n];
+        for d in [1116.0f32, 1188.0, 1277.0, 1356.0] {
+            let d = (d * 0.363 * size) as usize;
+            let mut buf = vec![0f32; n];
+            for i in 0..n { buf[i] = near[i] + if i >= d { buf[i - d] * 0.8 } else { 0.0 }; wet[i] += buf[i] * 0.25; }
+        }
+        for d in [556usize, 441] {
+            let d = (d as f32 * 0.363) as usize;
+            let mut buf = vec![0f32; n];
+            for i in 0..n { let back = if i >= d { buf[i - d] } else { 0.0 }; buf[i] = wet[i] + back * 0.5; wet[i] = back - buf[i] * 0.5; }
+        }
+        let (dg, wg) = (1.0 / (1.0 + dist * dist * 0.08), (dist / (dist + 2.5)) * 0.35);
+        for i in 0..n { out[i] = near[i] * dg + wet[i] * wg; }
+        out
     }
 
     /// A new being for a role: body, colours and voice all drawn from the seed, never hand-picked.
@@ -207,7 +282,8 @@ impl World {
         let shirt = [0.5 + 0.35 * hue.cos(), 0.5 + 0.35 * (hue + 2.1).cos(), 0.5 + 0.35 * (hue + 4.2).cos()];
         let legs = [r.range(0.1, 0.35), r.range(0.1, 0.3), r.range(0.15, 0.4)];
         let height = r.range(0.62, 0.74);
-        let voice = Voice { f0: 230.0 - 180.0 * height + r.range(-10.0, 10.0), scale: 1.0 - (height - 0.68) * 0.6, breath: r.range(0.02, 0.08) };
+        let size = ((height - 0.6) / 0.16).clamp(0.0, 1.0);
+        let voice = voice_from(r, size);
         let body = Body { height, width: r.range(0.17, 0.24), skin, shirt, legs };
         let (mut x, mut y) = (1.5, 1.5);
         for _ in 0..200 {
@@ -228,7 +304,7 @@ impl World {
             b.goal = Some((me.x, me.y));                                   // worried: goes toward the child
             if b.quiet == 0 {
                 let word = b.role.get("says").map(|v| v[0].clone()).unwrap_or("no".into());
-                b.say = self.speak(&word, &b.voice, if near_fire < 1.0 { &SCARED } else { &CALM }); b.say_at = 0; b.quiet = quiet;
+                b.say = self.speak(&word, &b.voice, if near_fire < 1.0 { &SCARED } else { &NORMAL }); b.say_at = 0; b.quiet = quiet;
                 log.push(format!("step {}: parent ({:.1} away) says \"{word}\" (him {:.1} from fire)", self.tick, d_me, near_fire));
             }
         } else if b.goal.is_none() || self.rng.f() < 0.004 {
@@ -408,17 +484,22 @@ fn main() {
     let dir = env!("CARGO_MANIFEST_DIR");
     let look = std::env::args().any(|a| a == "--look");
     if std::env::args().any(|a| a == "--voices") {
-        // voice round samples: man, woman, child (typical pitch and tube length), each calm then scared, silence between
+        // voice round samples: three people drawn from the space (leaning small / middle / large), each saying
+        // "hot" normally, "hot" as if asked to repeat, "no hot" scared; then the middle one from across a room.
         let mut w = World::load(dir, 7);
+        let mut r = Rng(0xA5A5_1234_9876_0001);
+        let people: Vec<Voice> = [0.15f32, 0.5, 0.85].iter().map(|&sz| voice_from(&mut r, sz)).collect();
         let mut all = vec![];
-        for (who, f0, scale) in [("man", 110.0, 1.0), ("woman", 205.0, 1.17), ("child", 280.0, 1.32)] {
-            for (m, mood) in [("calm", &CALM), ("scared", &SCARED)] {
-                let s = w.speak("hot", &Voice { f0, scale, breath: 0.05 }, mood);
-                println!("{who} {m}: {:.2}s", s.len() as f32 / RATE as f32);
-                for x in s { all.push(x); all.push(x); }
-                all.extend(std::iter::repeat(0.0).take(RATE));
-            }
+        let mut put = |all: &mut Vec<f32>, s: Vec<f32>| { for x in s { all.push(x); all.push(x); } all.extend(std::iter::repeat(0.0).take(RATE * 2 / 3 * 2)); };
+        for (i, v) in people.iter().enumerate() {
+            println!("person {}: pitch {:.0} Hz, size {:.2}, open {:.2}, rasp {:.2}, breath {:.2}, wobble {:.1} Hz, quirks {:?}",
+                i + 1, v.f0, v.scale, v.open, v.rasp, v.breath, v.trem.0, v.quirks.iter().map(|q| q.0.clone()).collect::<Vec<_>>());
+            let a = w.say(&["hot"], v, &NORMAL); put(&mut all, a);
+            let b = w.say(&["hot"], v, &REPEAT); put(&mut all, b);
+            let c = w.say(&["no", "hot"], v, &SCARED); put(&mut all, c);
         }
+        let far = World::room(&w.say(&["hot"], &people[1], &NORMAL), 1.6, 6.0);
+        put(&mut all, far);
         wav("voices.wav", &all);
         println!("wrote voices.wav");
         return;
